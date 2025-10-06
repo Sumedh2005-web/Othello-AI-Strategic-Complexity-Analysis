@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Othello AI: Strategic Analysis</title>
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    
+    <!-- Socket.IO -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.0/socket.io.js"></script>
+    
+    <!-- Chart.js for analysis graphs -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <h1 class="logo">
+                    <i class="fas fa-chess-board"></i>
+                    Othello AI
+                    <span class="subtitle">Strategic Analysis</span>
+                </h1>
+                
+                <nav class="nav">
+                    <button id="newGameBtn" class="btn btn-primary">
+                        <i class="fas fa-plus"></i> New Game
+                    </button>
+                    <button id="analysisBtn" class="btn btn-secondary">
+                        <i class="fas fa-chart-line"></i> Analysis
+                    </button>
+                    <button id="settingsBtn" class="btn btn-secondary">
+                        <i class="fas fa-cog"></i> Settings
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Game Area -->
+    <main class="main-content">
+        <div class="container">
+            <div class="game-layout">
+                
+                <!-- Left Panel - Game Controls -->
+                <div class="left-panel">
+                    
+                    <!-- Game Info -->
+                    <div class="card game-info">
+                        <h3><i class="fas fa-info-circle"></i> Game Info</h3>
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <label>Current Player</label>
+                                <div id="currentPlayer" class="current-player">
+                                    <span class="player-piece black"></span>
+                                    <span class="player-name">Black</span>
+                                </div>
+                            </div>
+                            <div class="info-item">
+                                <label>Move Count</label>
+                                <span id="moveCount">0</span>
+                            </div>
+                            <div class="info-item">
+                                <label>Game Time</label>
+                                <span id="gameTime">00:00</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Score Display -->
+                    <div class="card score-display">
+                        <h3><i class="fas fa-trophy"></i> Score</h3>
+                        <div class="score-grid">
+                            <div class="score-item black">
+                                <div class="score-piece black"></div>
+                                <div class="score-details">
+                                    <span class="player-label">Black</span>
+                                    <span id="blackScore" class="score-value">2</span>
+                                </div>
+                            </div>
+                            <div class="score-separator">VS</div>
+                            <div class="score-item white">
+                                <div class="score-piece white"></div>
+                                <div class="score-details">
+                                    <span class="player-label">White</span>
+                                    <span id="whiteScore" class="score-value">2</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="score-bar">
+                            <div id="scoreBar" class="score-progress" style="width: 50%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Evaluation Display -->
+                    <div class="card evaluation-display">
+                        <h3><i class="fas fa-brain"></i> Position Evaluation</h3>
+                        <div class="evaluation-meter">
+                            <div class="evaluation-bar">
+                                <div id="evaluationFill" class="evaluation-fill" style="width: 50%"></div>
+                            </div>
+                            <div class="evaluation-labels">
+                                <span>White Advantage</span>
+                                <span id="evaluationValue">0.0</span>
+                                <span>Black Advantage</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- AI Status -->
+                    <div class="card ai-status" id="aiStatus" style="display: none;">
+                        <h3><i class="fas fa-robot"></i> AI Thinking</h3>
+                        <div class="ai-thinking">
+                            <div class="thinking-animation"></div>
+                            <div id="aiInfo" class="ai-info">
+                                <div>Algorithm: <span id="aiAlgorithm">-</span></div>
+                                <div>Nodes Explored: <span id="aiNodes">-</span></div>
+                                <div>Time Taken: <span id="aiTime">-</span>s</div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Center Panel - Game Board -->
+                <div class="center-panel">
+                    <div class="card board-container">
+                        <div id="gameBoard" class="game-board">
+                            <!-- Board will be generated by JavaScript -->
+                        </div>
+                        
+                        <!-- Game Over Overlay -->
+                        <div id="gameOverOverlay" class="game-over-overlay" style="display: none;">
+                            <div class="game-over-content">
+                                <h2 id="gameOverTitle">Game Over!</h2>
+                                <div id="gameOverDetails" class="game-over-details">
+                                    <div class="winner-announcement">
+                                        <span id="winnerPiece" class="winner-piece"></span>
+                                        <span id="winnerText">Black Wins!</span>
+                                    </div>
+                                    <div class="final-score">
+                                        Final Score: <span id="finalScore">32 - 32</span>
+                                    </div>
+                                </div>
+                                <div class="game-over-actions">
+                                    <button id="newGameFromOverlay" class="btn btn-primary">
+                                        <i class="fas fa-redo"></i> New Game
+                                    </button>
+                                    <button id="analyzeGameBtn" class="btn btn-secondary">
+                                        <i class="fas fa-chart-line"></i> Analyze Game
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Valid Moves Hint -->
+                    <div class="game-controls">
+                        <div class="controls-left">
+                            <button id="showHintsBtn" class="btn btn-outline">
+                                <i class="fas fa-lightbulb"></i> Show Valid Moves
+                            </button>
+                            <button id="undoBtn" class="btn btn-outline" disabled>
+                                <i class="fas fa-undo"></i> Undo
+                            </button>
+                        </div>
+                        <div class="controls-right">
+                            <button id="aiMoveBtn" class="btn btn-primary" style="display: none;">
+                                <i class="fas fa-robot"></i> AI Move
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Panel - Move History & Analysis -->
+                <div class="right-panel">
+                    
+                    <!-- Move History -->
+                    <div class="card move-history">
+                        <h3><i class="fas fa-history"></i> Move History</h3>
+                        <div id="moveHistoryList" class="move-list">
+                            <div class="no-moves">No moves yet</div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Analysis -->
+                    <div class="card quick-analysis">
+                        <h3><i class="fas fa-chart-bar"></i> Quick Analysis</h3>
+                        <div id="quickAnalysisContent" class="analysis-content">
+                            <div class="analysis-item">
+                                <label>Corner Control</label>
+                                <div class="corner-control">
+                                    <span class="black-corners">Black: 0</span>
+                                    <span class="white-corners">White: 0</span>
+                                </div>
+                            </div>
+                            <div class="analysis-item">
+                                <label>Mobility</label>
+                                <div class="mobility">
+                                    <span id="currentMobility">4 moves available</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- New Game Modal -->
+    <div id="newGameModal" class="modal" style="display: none;">
+        <div class="modal-backdrop"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-plus"></i> Start New Game</h2>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="newGameForm">
+                    
+                    <!-- Player 1 (Black) Configuration -->
+                    <div class="player-config">
+                        <h3>
+                            <span class="player-piece black"></span>
+                            Player 1 (Black)
+                        </h3>
+                        <div class="form-group">
+                            <label>Player Type</label>
+                            <select id="player1Type" name="player1_type" class="form-select">
+                                <option value="human">Human Player</option>
+                                <option value="greedy">Greedy AI</option>
+                                <option value="minimax">Minimax AI</option>
+                                <option value="alphabeta">Alpha-Beta AI</option>
+                                <option value="mcts">MCTS AI</option>
+                            </select>
+                        </div>
+                        <div id="player1Config" class="ai-config" style="display: none;">
+                            <!-- AI-specific configuration will be inserted here -->
+                        </div>
+                    </div>
+
+                    <!-- Player 2 (White) Configuration -->
+                    <div class="player-config">
+                        <h3>
+                            <span class="player-piece white"></span>
+                            Player 2 (White)
+                        </h3>
+                        <div class="form-group">
+                            <label>Player Type</label>
+                            <select id="player2Type" name="player2_type" class="form-select">
+                                <option value="human">Human Player</option>
+                                <option value="greedy">Greedy AI</option>
+                                <option value="minimax">Minimax AI</option>
+                                <option value="alphabeta" selected>Alpha-Beta AI</option>
+                                <option value="mcts">MCTS AI</option>
+                            </select>
+                        </div>
+                        <div id="player2Config" class="ai-config">
+                            <!-- AI-specific configuration will be inserted here -->
+                        </div>
+                    </div>
+
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary modal-close">Cancel</button>
+                <button type="submit" form="newGameForm" class="btn btn-primary">
+                    <i class="fas fa-play"></i> Start Game
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Analysis Modal -->
+    <div id="analysisModal" class="modal analysis-modal" style="display: none;">
+        <div class="modal-backdrop"></div>
+        <div class="modal-content large">
+            <div class="modal-header">
+                <h2><i class="fas fa-chart-line"></i> Game Analysis</h2>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="analysis-tabs">
+                    <button class="tab-btn active" data-tab="overview">Overview</button>
+                    <button class="tab-btn" data-tab="moves">Move Quality</button>
+                    <button class="tab-btn" data-tab="evaluation">Evaluation Trend</button>
+                    <button class="tab-btn" data-tab="strategic">Strategic Patterns</button>
+                </div>
+                
+                <div id="analysisContent" class="analysis-tabs-content">
+                    <div id="overviewTab" class="tab-content active">
+                        <div id="gameSummary" class="game-summary">
+                            <!-- Game summary will be rendered here -->
+                        </div>
+                        <div id="gameInsights" class="game-insights">
+                            <!-- Game insights will be rendered here -->
+                        </div>
+                    </div>
+                    
+                    <div id="movesTab" class="tab-content">
+                        <div id="moveBreakdown" class="move-breakdown">
+                            <!-- Move breakdown will be rendered here -->
+                        </div>
+                        <canvas id="moveDifficultyChart" width="400" height="200"></canvas>
+                    </div>
+                    
+                    <div id="evaluationTab" class="tab-content">
+                        <canvas id="evaluationChart" width="400" height="200"></canvas>
+                    </div>
+                    
+                    <div id="strategicTab" class="tab-content">
+                        <div id="positionalAnalysis" class="positional-analysis">
+                            <!-- Positional analysis will be rendered here -->
+                        </div>
+                        <div id="playerComparison" class="player-comparison">
+                            <!-- Player comparison will be rendered here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="modal" style="display: none;">
+        <div class="modal-backdrop"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-cog"></i> Game Settings</h2>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="settings-section">
+                    <h3>Performance Settings</h3>
+                    <div class="form-group">
+                        <label>AI Move Delay (seconds)</label>
+                        <input type="range" id="aiDelaySlider" min="0" max="3" step="0.5" value="1">
+                        <span id="aiDelayValue">1.0s</span>
+                        <small>Delay before AI makes a move (for visibility)</small>
+                    </div>
+                    <div class="form-group">
+                        <label>Animation Speed</label>
+                        <select id="animationSpeed" class="form-select">
+                            <option value="fast">Fast</option>
+                            <option value="normal" selected>Normal</option>
+                            <option value="slow">Slow</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="settings-section">
+                    <h3>Display Settings</h3>
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="showValidMoves" checked>
+                            Show valid moves by default
+                        </label>
+                    </div>
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="showEvaluation" checked>
+                            Show position evaluation
+                        </label>
+                    </div>
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="autoAnalysis">
+                            Auto-show analysis when game ends
+                        </label>
+                    </div>
+                </div>
+                
+                <div class="settings-section">
+                    <h3>Sound Settings</h3>
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="soundEffects" checked>
+                            Enable sound effects
+                        </label>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary modal-close">Cancel</button>
+                <button type="button" id="saveSettings" class="btn btn-primary">
+                    <i class="fas fa-save"></i> Save Settings
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay" style="display: none;">
+        <div class="loading-spinner">
+            <div class="spinner"></div>
+            <div class="loading-text">Loading...</div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <!-- Scripts -->
+    <script src="{{ url_for('static', filename='js/game.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/ui.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/analysis.js') }}"></script>
+</body>
+</html>
